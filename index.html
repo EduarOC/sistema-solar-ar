@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sistema Solar AR</title>
+  <style>
+    /* ── Reset & base ── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      height: 100%;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Helvetica Neue", sans-serif;
+      background: #020510;
+      color: #e8eaf6;
+      overflow-x: hidden;
+    }
+
+    /* ── Starfield ── */
+    .stars {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      overflow: hidden;
+      pointer-events: none;
+    }
+
+    .stars::before,
+    .stars::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background-image:
+        radial-gradient(1px 1px at  10%  20%, #fff 0%, transparent 100%),
+        radial-gradient(1px 1px at  25%  55%, #fff 0%, transparent 100%),
+        radial-gradient(1px 1px at  40%  10%, #bdf 0%, transparent 100%),
+        radial-gradient(1px 1px at  55%  75%, #fff 0%, transparent 100%),
+        radial-gradient(1px 1px at  70%  35%, #fff 0%, transparent 100%),
+        radial-gradient(1px 1px at  82%  62%, #bdf 0%, transparent 100%),
+        radial-gradient(1px 1px at  92%  15%, #fff 0%, transparent 100%),
+        radial-gradient(1.5px 1.5px at  5%  88%, #fff 0%, transparent 100%),
+        radial-gradient(1px 1px at  33%  92%, #ffd 0%, transparent 100%),
+        radial-gradient(1px 1px at  62%  48%, #fff 0%, transparent 100%),
+        radial-gradient(1px 1px at  78%  82%, #ffd 0%, transparent 100%),
+        radial-gradient(1.5px 1.5px at  48%  30%, #fff 0%, transparent 100%),
+        radial-gradient(1px 1px at  15%  45%, #bdf 0%, transparent 100%),
+        radial-gradient(1px 1px at  88%  40%, #fff 0%, transparent 100%),
+        radial-gradient(1px 1px at  20%  70%, #fff 0%, transparent 100%),
+        radial-gradient(1px 1px at  95%  95%, #ffd 0%, transparent 100%);
+      background-size: 400px 400px;
+    }
+
+    .stars::after {
+      background-size: 600px 600px;
+      opacity: 0.6;
+      animation: twinkle 8s ease-in-out infinite alternate;
+    }
+
+    @keyframes twinkle {
+      from { opacity: 0.4; }
+      to   { opacity: 0.9; }
+    }
+
+    /* ── Layout ── */
+    .page {
+      position: relative;
+      z-index: 1;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 2rem 1.25rem 3rem;
+      gap: 2rem;
+    }
+
+    /* ── Header ── */
+    .header { text-align: center; }
+
+    .header .emoji-sun {
+      font-size: 3.5rem;
+      display: block;
+      margin-bottom: 0.5rem;
+      filter: drop-shadow(0 0 18px #fbbf24cc);
+      animation: pulse-sun 3s ease-in-out infinite;
+    }
+
+    @keyframes pulse-sun {
+      0%, 100% { filter: drop-shadow(0 0 18px #fbbf24aa); transform: scale(1); }
+      50%       { filter: drop-shadow(0 0 32px #fbbf24ff); transform: scale(1.08); }
+    }
+
+    h1 {
+      font-size: clamp(1.8rem, 6vw, 2.8rem);
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      background: linear-gradient(135deg, #fbbf24 20%, #f97316 60%, #e879f9 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .subtitle {
+      margin-top: 0.75rem;
+      font-size: clamp(0.95rem, 3vw, 1.15rem);
+      color: #94a3b8;
+      max-width: 32ch;
+      line-height: 1.5;
+    }
+
+    /* ── Orbit decoration ── */
+    .orbit-wrap {
+      position: relative;
+      width: min(260px, 70vw);
+      height: min(260px, 70vw);
+      flex-shrink: 0;
+    }
+
+    .orbit-ring {
+      position: absolute;
+      border-radius: 50%;
+      border: 1px solid rgba(255,255,255,0.08);
+      top: 50%; left: 50%;
+      transform: translate(-50%, -50%);
+    }
+
+    .orbit-ring:nth-child(1) { width: 60%;  height: 60%; }
+    .orbit-ring:nth-child(2) { width: 80%;  height: 80%; }
+    .orbit-ring:nth-child(3) { width: 100%; height: 100%; }
+
+    .sun-icon {
+      position: absolute;
+      top: 50%; left: 50%;
+      transform: translate(-50%, -50%);
+      width: 36px; height: 36px;
+      border-radius: 50%;
+      background: radial-gradient(circle, #fef08a, #f59e0b, #b45309);
+      box-shadow: 0 0 30px 10px #fbbf2466;
+      animation: pulse-sun 3s ease-in-out infinite;
+    }
+
+    .planet-dot {
+      position: absolute;
+      border-radius: 50%;
+      top: 50%; left: 50%;
+    }
+
+    /* ── AR Button ── */
+    .ar-link {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.6rem;
+      text-decoration: none;
+      background: linear-gradient(135deg, #1e3a5f, #0f172a);
+      border: 1px solid rgba(99, 179, 237, 0.35);
+      border-radius: 20px;
+      padding: 1.5rem 2.5rem;
+      box-shadow: 0 0 40px rgba(99,179,237,0.15), inset 0 1px 0 rgba(255,255,255,0.07);
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+      cursor: pointer;
+    }
+
+    .ar-link:active {
+      transform: scale(0.96);
+    }
+
+    @media (hover: hover) {
+      .ar-link:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 8px 50px rgba(99,179,237,0.3), inset 0 1px 0 rgba(255,255,255,0.1);
+      }
+    }
+
+    .ar-link img {
+      width: 72px;
+      height: 72px;
+      border-radius: 14px;
+      object-fit: cover;
+      background: #0f172a;
+    }
+
+    .ar-label {
+      font-size: 1.15rem;
+      font-weight: 600;
+      color: #7dd3fc;
+      letter-spacing: 0.01em;
+    }
+
+    .ar-badge {
+      font-size: 0.72rem;
+      color: #475569;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+    }
+
+    /* ── Planet list ── */
+    .planets-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 0.6rem;
+      width: 100%;
+      max-width: 400px;
+    }
+
+    .planet-chip {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.3rem;
+      padding: 0.5rem 0.25rem;
+      background: rgba(255,255,255,0.04);
+      border: 1px solid rgba(255,255,255,0.07);
+      border-radius: 12px;
+      font-size: 0.7rem;
+      color: #64748b;
+    }
+
+    .planet-chip .dot {
+      width: 14px; height: 14px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    /* ── Instructions ── */
+    .instructions {
+      background: rgba(255,255,255,0.03);
+      border: 1px solid rgba(255,255,255,0.07);
+      border-radius: 16px;
+      padding: 1.25rem 1.5rem;
+      max-width: 380px;
+      width: 100%;
+    }
+
+    .instructions h2 {
+      font-size: 0.78rem;
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: #475569;
+      margin-bottom: 0.85rem;
+    }
+
+    .instructions ol {
+      padding-left: 1.2rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+
+    .instructions li {
+      font-size: 0.88rem;
+      color: #94a3b8;
+      line-height: 1.5;
+    }
+
+    .instructions li strong {
+      color: #cbd5e1;
+    }
+
+    .compat {
+      margin-top: 1rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-size: 0.8rem;
+      color: #475569;
+    }
+
+    .compat .dot-green {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      background: #22c55e;
+      box-shadow: 0 0 6px #22c55e;
+      flex-shrink: 0;
+    }
+  </style>
+</head>
+<body>
+
+<div class="stars"></div>
+
+<main class="page">
+
+  <!-- Header -->
+  <header class="header">
+    <span class="emoji-sun">☀️</span>
+    <h1>Sistema Solar AR</h1>
+    <p class="subtitle">Toca el botón para ver el sistema solar en tu cuarto</p>
+  </header>
+
+  <!-- Orbit visualization -->
+  <div class="orbit-wrap" aria-hidden="true">
+    <div class="orbit-ring"></div>
+    <div class="orbit-ring"></div>
+    <div class="orbit-ring"></div>
+    <div class="sun-icon"></div>
+  </div>
+
+  <!-- AR Button — AR Quick Look se activa automáticamente en Safari iOS -->
+  <a class="ar-link" href="solar_system.usdz" rel="ar">
+    <img src="preview.png" alt="Vista previa del sistema solar" />
+    <span class="ar-label">🪐 Ver en AR</span>
+    <span class="ar-badge">AR Quick Look · iPhone</span>
+  </a>
+
+  <!-- Planet grid -->
+  <div class="planets-grid" aria-label="Planetas del sistema solar">
+    <div class="planet-chip">
+      <div class="dot" style="background:rgb(153,153,153)"></div>
+      Mercurio
+    </div>
+    <div class="planet-chip">
+      <div class="dot" style="background:rgb(230,204,128)"></div>
+      Venus
+    </div>
+    <div class="planet-chip">
+      <div class="dot" style="background:rgb(51,128,255)"></div>
+      Tierra
+    </div>
+    <div class="planet-chip">
+      <div class="dot" style="background:rgb(204,77,26)"></div>
+      Marte
+    </div>
+    <div class="planet-chip">
+      <div class="dot" style="background:rgb(230,153,77)"></div>
+      Júpiter
+    </div>
+    <div class="planet-chip">
+      <div class="dot" style="background:rgb(230,204,153)"></div>
+      Saturno
+    </div>
+    <div class="planet-chip">
+      <div class="dot" style="background:rgb(102,230,230)"></div>
+      Urano
+    </div>
+    <div class="planet-chip">
+      <div class="dot" style="background:rgb(51,77,230)"></div>
+      Neptuno
+    </div>
+  </div>
+
+  <!-- Instructions -->
+  <section class="instructions">
+    <h2>Cómo usarlo</h2>
+    <ol>
+      <li><strong>Abre esta página</strong> en <strong>Safari</strong> en tu iPhone o iPad.</li>
+      <li>Toca el botón <strong>"Ver en AR"</strong>.</li>
+      <li>Apunta la cámara al suelo o a una superficie plana.</li>
+      <li>¡El sistema solar aparecerá animado frente a ti!</li>
+    </ol>
+    <div class="compat">
+      <span class="dot-green"></span>
+      Funciona en iPhone con Safari · iOS 12+ · ARKit
+    </div>
+  </section>
+
+</main>
+
+</body>
+</html>
